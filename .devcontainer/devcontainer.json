@@ -1,0 +1,12 @@
+{
+  "name": "OtthonPont webshop",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:22-bookworm",
+  "forwardPorts": [3000],
+  "portsAttributes": {
+    "3000": {
+      "label": "OtthonPont webshop",
+      "onAutoForward": "openBrowser"
+    }
+  },
+  "postCreateCommand": "node --version && npm test"
+}
