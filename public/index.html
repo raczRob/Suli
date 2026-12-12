@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OtthonPont – Lakberendezési webshop</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#"><span>⌂</span> OtthonPont</a>
+    <nav>
+      <a href="#termekek">Termékek</a>
+      <a href="#kategoriak">Kategóriák</a>
+      <a href="#rolunk">Rólunk</a>
+    </nav>
+    <button id="cartButton" class="cart-button" type="button">Kosár <strong id="cartCount">0</strong></button>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div>
+        <p class="eyebrow">Lakberendezés egyszerűen</p>
+        <h1>Alakítsd ki az otthonod, ami igazán te vagy.</h1>
+        <p>Kanapék, asztalok, lámpák és dekorációk képekkel, árakkal és színválasztékkal. A vásárlás ebben a demóban a kosárig tart, fizetés nélkül.</p>
+        <a class="primary-link" href="#termekek">Termékek böngészése</a>
+      </div>
+      <img src="https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=1200&q=80" alt="Világos, berendezett nappali">
+    </section>
+
+    <section id="kategoriak" class="toolbar" aria-label="Termékszűrők">
+      <label>Keresés
+        <input id="searchInput" type="search" placeholder="Például kanapé, lámpa...">
+      </label>
+      <label>Kategória
+        <select id="categorySelect"><option value="">Minden kategória</option></select>
+      </label>
+      <label>Rendezés
+        <select id="sortSelect">
+          <option value="featured">Ajánlott</option>
+          <option value="price-asc">Ár szerint növekvő</option>
+          <option value="price-desc">Ár szerint csökkenő</option>
+          <option value="rating">Értékelés szerint</option>
+        </select>
+      </label>
+    </section>
+
+    <section id="termekek">
+      <div class="section-title">
+        <h2>Termékeink</h2>
+        <p id="resultInfo"></p>
+      </div>
+      <div id="productGrid" class="product-grid" aria-live="polite"></div>
+      <p id="emptyState" class="empty" hidden>Nincs a keresésnek megfelelő termék.</p>
+    </section>
+
+    <section id="rolunk" class="about">
+      <h2>Miért az OtthonPont?</h2>
+      <div>
+        <article><strong>Átlátható árak</strong><p>Minden terméknél forintban látod az árat és az akciót.</p></article>
+        <article><strong>Színválaszték</strong><p>A kosárba tétel előtt kiválaszthatod a hozzád illő színt.</p></article>
+        <article><strong>Egyszerű kosár</strong><p>Mennyiség módosítása és összesítés, valós fizetés nélkül.</p></article>
+      </div>
+    </section>
+  </main>
+
+  <footer>OtthonPont – oktatási célú webshop demó</footer>
+
+  <div id="overlay" class="overlay" hidden></div>
+
+  <section id="productModal" class="modal" hidden aria-modal="true" role="dialog" aria-labelledby="modalTitle">
+    <button class="close" data-close-modal type="button" aria-label="Bezárás">×</button>
+    <img id="modalImage" alt="">
+    <div class="modal-body">
+      <p id="modalCategory" class="eyebrow"></p>
+      <h2 id="modalTitle"></h2>
+      <p id="modalRating"></p>
+      <p id="modalDescription"></p>
+      <p class="price"><strong id="modalPrice"></strong> <s id="modalOldPrice"></s></p>
+      <fieldset>
+        <legend>Szín: <strong id="selectedColorName"></strong></legend>
+        <div id="colorOptions" class="color-options"></div>
+      </fieldset>
+      <label class="quantity">Mennyiség
+        <input id="quantityInput" type="number" min="1" max="99" value="1">
+      </label>
+      <button id="addToCartButton" class="primary-button" type="button">Kosárba teszem</button>
+      <p id="modalStock" class="stock"></p>
+    </div>
+  </section>
+
+  <aside id="cartDrawer" class="cart-drawer" hidden aria-label="Kosár">
+    <div class="cart-head">
+      <h2>Kosarad</h2>
+      <button class="close" data-close-cart type="button" aria-label="Kosár bezárása">×</button>
+    </div>
+    <div id="cartItems"></div>
+    <p id="cartEmpty" class="empty">A kosarad még üres.</p>
+    <div class="cart-summary">
+      <p><span>Összesen</span><strong id="cartTotal">0 Ft</strong></p>
+      <button class="primary-button" type="button" disabled>Fizetés – demóban nem elérhető</button>
+      <small>Ez a beadandó változat a kosárig mutatja be a vásárlási folyamatot.</small>
+    </div>
+  </aside>
+
+  <div id="toast" class="toast" hidden></div>
+  <script src="app.js"></script>
+</body>
+</html>
