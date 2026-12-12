@@ -1,1 +1,13 @@
-{"description":"Lakberendezési tárgyakat árusító webshop demó Node.js backenddel","engines":{"node":">=18"},"main":"server.js","name":"otthonpont-lakberendezes-webshop","scripts":{"start":"node server.js","test":"node --test"},"version":"1.0.0"}
+{
+  "description": "Lakberendezési webshop felhasználói regisztrációval, admin felülettel és SQLite adatbázissal",
+  "engines": {
+    "node": ">=22.5"
+  },
+  "main": "server.js",
+  "name": "otthonpont-lakberendezes-webshop",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "version": "1.0.0"
+}

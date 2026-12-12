@@ -1,4 +1,4 @@
-const state = { products: [], selectedProduct: null, selectedColor: null };
+const state = { products: [], selectedProduct: null, selectedColor: null, user: null, authMode: 'login', adminProducts: [] };
 const cartId = localStorage.getItem('otthonpont-cart-id') || crypto.randomUUID();
 localStorage.setItem('otthonpont-cart-id', cartId);
 
@@ -24,12 +24,15 @@ function toast(message) {
 
 async function loadCategories() {
   const { categories } = await api('/api/categories');
+  const selected = $('#categorySelect').value;
+  $('#categorySelect').innerHTML = '<option value="">Minden kategória</option>';
   for (const category of categories) {
     const option = document.createElement('option');
     option.value = category;
     option.textContent = category;
     $('#categorySelect').append(option);
   }
+  $('#categorySelect').value = selected;
 }
 
 async function loadProducts() {
@@ -87,6 +90,7 @@ function closePanels() {
   $('#overlay').hidden = true;
   $('#productModal').hidden = true;
   $('#cartDrawer').hidden = true;
+  $('#authModal').hidden = true;
 }
 
 async function loadCart() {
@@ -143,7 +147,7 @@ document.addEventListener('click', async event => {
     state.selectedColor = color.dataset.color;
     renderColors();
   }
-  if (event.target.closest('[data-close-modal], [data-close-cart]') || event.target.id === 'overlay') closePanels();
+  if (event.target.closest('[data-close-modal], [data-close-cart], [data-close-auth]') || event.target.id === 'overlay') closePanels();
 
   const cartAction = event.target.closest('[data-action]');
   if (cartAction) {
@@ -172,5 +176,186 @@ for (const id of ['#searchInput', '#categorySelect', '#sortSelect']) {
   $(id).addEventListener('input', () => loadProducts().catch(error => toast(error.message)));
 }
 
-Promise.all([loadCategories(), loadProducts(), loadCart()])
+Promise.all([loadCategories(), loadProducts(), loadCart(), loadCurrentUser()])
   .catch(error => toast(`Nem sikerült betölteni az adatokat: ${error.message}`));
+
+function renderAuthState() {
+  const user = state.user;
+  $('#userChip').hidden = !user;
+  $('#userChip').textContent = user ? `Szia, ${user.name}!` : '';
+  $('#authButton').hidden = Boolean(user);
+  $('#logoutButton').hidden = !user;
+  $('#adminButton').hidden = !(user && user.role === 'admin');
+  if (!user || user.role !== 'admin') $('#adminPanel').hidden = true;
+}
+
+async function loadCurrentUser() {
+  const { user } = await api('/api/auth/me');
+  state.user = user;
+  renderAuthState();
+}
+
+function setAuthMode(mode) {
+  state.authMode = mode;
+  const registering = mode === 'register';
+  $('#authTitle').textContent = registering ? 'Regisztráció' : 'Bejelentkezés';
+  $('#authSubmit').textContent = registering ? 'Regisztrálok' : 'Bejelentkezés';
+  $('#authNameLabel').hidden = !registering;
+  $('#authName').required = registering;
+  $('#authPassword').autocomplete = registering ? 'new-password' : 'current-password';
+  $('#loginTab').classList.toggle('selected', !registering);
+  $('#registerTab').classList.toggle('selected', registering);
+  $('#authError').hidden = true;
+}
+
+function openAuth() {
+  closePanels();
+  setAuthMode('login');
+  $('#overlay').hidden = false;
+  $('#authModal').hidden = false;
+}
+
+$('#authButton').addEventListener('click', openAuth);
+$('#loginTab').addEventListener('click', () => setAuthMode('login'));
+$('#registerTab').addEventListener('click', () => setAuthMode('register'));
+$('#logoutButton').addEventListener('click', async () => {
+  await api('/api/auth/logout', { method: 'POST', body: '{}' });
+  state.user = null;
+  renderAuthState();
+  await loadCart();
+  toast('Kiléptél.');
+});
+
+$('#authForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  const registering = state.authMode === 'register';
+  try {
+    const { user } = await api(registering ? '/api/auth/register' : '/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({
+        name: $('#authName').value.trim(),
+        email: $('#authEmail').value.trim(),
+        password: $('#authPassword').value
+      })
+    });
+    state.user = user;
+    renderAuthState();
+    closePanels();
+    await loadCart();
+    toast(registering ? 'Sikeres regisztráció, üdv az OtthonPontban!' : `Üdv újra, ${user.name}!`);
+  } catch (error) {
+    $('#authError').textContent = error.message;
+    $('#authError').hidden = false;
+  }
+});
+
+async function loadAdmin() {
+  const [{ stats }, { products }, { users }] = await Promise.all([
+    api('/api/admin/stats'), api('/api/admin/products'), api('/api/admin/users')
+  ]);
+  state.adminProducts = products;
+  $('#adminStats').innerHTML = [
+    [stats.products, 'termék'], [stats.users, 'regisztrált felhasználó'],
+    [stats.cartItems, 'termék kosarakban'], [stats.lowStock, 'alacsony készletű termék']
+  ].map(([value, label]) => `<article class="stat-card"><strong>${value}</strong><span>${label}</span></article>`).join('');
+
+  $('#adminProductList').innerHTML = products.map(product => `
+    <div class="admin-row">
+      <img src="${product.image}" alt="">
+      <div><strong>${product.name}</strong><p>${product.category} · ${money(product.price)} · készlet: ${product.stock}</p></div>
+      <button type="button" data-edit-product="${product.id}">Szerkesztés</button>
+      <button type="button" class="danger" data-delete-product="${product.id}">Törlés</button>
+    </div>`).join('');
+
+  $('#adminUserList').innerHTML = users.map(user => `
+    <div class="admin-row">
+      <div><strong>${user.name}</strong><p>${user.email} · regisztráció: ${user.createdAt}</p></div>
+      <select data-user-role="${user.id}" aria-label="${user.name} szerepköre">
+        <option value="user" ${user.role === 'user' ? 'selected' : ''}>Felhasználó</option>
+        <option value="admin" ${user.role === 'admin' ? 'selected' : ''}>Admin</option>
+      </select>
+    </div>`).join('');
+}
+
+function resetProductForm() {
+  $('#productForm').reset();
+  $('#adminProductId').value = '';
+  $('#adminStock').value = 1;
+  $('#adminRating').value = 4.5;
+  $('#productFormTitle').textContent = 'Új termék';
+}
+
+$('#adminButton').addEventListener('click', async () => {
+  $('#adminPanel').hidden = false;
+  $('#adminPanel').scrollIntoView({ behavior: 'smooth' });
+  try { await loadAdmin(); } catch (error) { toast(error.message); }
+});
+$('#closeAdminButton').addEventListener('click', () => { $('#adminPanel').hidden = true; });
+$('#resetProductForm').addEventListener('click', resetProductForm);
+
+$('#productForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  const id = $('#adminProductId').value;
+  const colors = $('#adminColors').value.split(',').map(part => {
+    const [name, hex] = part.split(':').map(value => value.trim());
+    return { name, hex };
+  });
+  const body = {
+    name: $('#adminName').value.trim(), category: $('#adminCategory').value.trim(),
+    price: Number($('#adminPrice').value), oldPrice: Number($('#adminOldPrice').value || $('#adminPrice').value),
+    stock: Number($('#adminStock').value), rating: Number($('#adminRating').value),
+    image: $('#adminImage').value.trim(), description: $('#adminDescription').value.trim(), colors
+  };
+  try {
+    await api(id ? `/api/admin/products/${id}` : '/api/admin/products', {
+      method: id ? 'PUT' : 'POST', body: JSON.stringify(body)
+    });
+    resetProductForm();
+    await Promise.all([loadAdmin(), loadProducts(), loadCategories()]);
+    toast('A termék mentve az adatbázisba.');
+  } catch (error) { toast(error.message); }
+});
+
+document.addEventListener('click', async event => {
+  const edit = event.target.closest('[data-edit-product]');
+  if (edit) {
+    const product = state.adminProducts.find(item => item.id === Number(edit.dataset.editProduct));
+    if (!product) return;
+    $('#adminProductId').value = product.id;
+    $('#adminName').value = product.name;
+    $('#adminCategory').value = product.category;
+    $('#adminPrice').value = product.price;
+    $('#adminOldPrice').value = product.oldPrice;
+    $('#adminStock').value = product.stock;
+    $('#adminRating').value = product.rating;
+    $('#adminImage').value = product.image;
+    $('#adminDescription').value = product.description;
+    $('#adminColors').value = product.colors.map(color => `${color.name}:${color.hex}`).join(', ');
+    $('#productFormTitle').textContent = 'Termék szerkesztése';
+    $('#productForm').scrollIntoView({ behavior: 'smooth' });
+  }
+
+  const remove = event.target.closest('[data-delete-product]');
+  if (remove && confirm('Biztosan törlöd ezt a terméket az adatbázisból?')) {
+    try {
+      await api(`/api/admin/products/${remove.dataset.deleteProduct}`, { method: 'DELETE' });
+      await Promise.all([loadAdmin(), loadProducts(), loadCart()]);
+      toast('A terméket töröltem.');
+    } catch (error) { toast(error.message); }
+  }
+});
+
+document.addEventListener('change', async event => {
+  const select = event.target.closest('[data-user-role]');
+  if (!select) return;
+  try {
+    await api(`/api/admin/users/${select.dataset.userRole}`, {
+      method: 'PATCH', body: JSON.stringify({ role: select.value })
+    });
+    toast('A szerepkör frissítve.');
+    await loadAdmin();
+  } catch (error) {
+    toast(error.message);
+    await loadAdmin();
+  }
+});

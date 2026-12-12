@@ -14,6 +14,10 @@
       <a href="#kategoriak">Kategóriák</a>
       <a href="#rolunk">Rólunk</a>
     </nav>
+    <span id="userChip" class="user-chip" hidden></span>
+    <button id="adminButton" class="secondary-button" type="button" hidden>Admin</button>
+    <button id="authButton" class="secondary-button" type="button">Bejelentkezés</button>
+    <button id="logoutButton" class="secondary-button" type="button" hidden>Kilépés</button>
     <button id="cartButton" class="cart-button" type="button">Kosár <strong id="cartCount">0</strong></button>
   </header>
 
@@ -54,6 +58,48 @@
       <p id="emptyState" class="empty" hidden>Nincs a keresésnek megfelelő termék.</p>
     </section>
 
+
+    <section id="adminPanel" class="admin-panel" hidden>
+      <div class="section-title">
+        <h2>Admin felület</h2>
+        <button id="closeAdminButton" class="secondary-button" type="button">Vissza a webshopba</button>
+      </div>
+      <div id="adminStats" class="stats-grid"></div>
+
+      <div class="admin-grid">
+        <form id="productForm" class="admin-card">
+          <h3 id="productFormTitle">Új termék</h3>
+          <input id="adminProductId" type="hidden">
+          <label>Terméknév <input id="adminName" required></label>
+          <label>Kategória <input id="adminCategory" required placeholder="Nappali"></label>
+          <div class="form-row">
+            <label>Ár (Ft) <input id="adminPrice" type="number" min="0" required></label>
+            <label>Régi ár (Ft) <input id="adminOldPrice" type="number" min="0"></label>
+          </div>
+          <div class="form-row">
+            <label>Készlet <input id="adminStock" type="number" min="0" value="1"></label>
+            <label>Értékelés <input id="adminRating" type="number" min="0" max="5" step="0.1" value="4.5"></label>
+          </div>
+          <label>Kép URL <input id="adminImage" type="url" placeholder="https://..."></label>
+          <label>Leírás <textarea id="adminDescription" rows="3"></textarea></label>
+          <label>Színek <input id="adminColors" required placeholder="Homok:#d8c3a5, Szürke:#8a8f98"></label>
+          <small>Színformátum: Név:#RRGGBB, vesszővel elválasztva.</small>
+          <button class="primary-button" type="submit">Termék mentése</button>
+          <button id="resetProductForm" class="secondary-button" type="button">Űrlap ürítése</button>
+        </form>
+
+        <div class="admin-card">
+          <h3>Termékek kezelése</h3>
+          <div id="adminProductList" class="admin-list"></div>
+        </div>
+      </div>
+
+      <div class="admin-card">
+        <h3>Regisztrált felhasználók</h3>
+        <div id="adminUserList" class="admin-list"></div>
+      </div>
+    </section>
+
     <section id="rolunk" class="about">
       <h2>Miért az OtthonPont?</h2>
       <div>
@@ -87,6 +133,24 @@
       <button id="addToCartButton" class="primary-button" type="button">Kosárba teszem</button>
       <p id="modalStock" class="stock"></p>
     </div>
+  </section>
+
+
+  <section id="authModal" class="auth-modal" hidden aria-modal="true" role="dialog" aria-labelledby="authTitle">
+    <button class="close" data-close-auth type="button" aria-label="Bezárás">×</button>
+    <h2 id="authTitle">Bejelentkezés</h2>
+    <div class="auth-tabs">
+      <button id="loginTab" class="auth-tab selected" type="button">Bejelentkezés</button>
+      <button id="registerTab" class="auth-tab" type="button">Regisztráció</button>
+    </div>
+    <form id="authForm">
+      <label id="authNameLabel" hidden>Név <input id="authName" autocomplete="name"></label>
+      <label>Email <input id="authEmail" type="email" autocomplete="email" required></label>
+      <label>Jelszó <input id="authPassword" type="password" autocomplete="current-password" minlength="8" required></label>
+      <p id="authError" class="form-error" hidden></p>
+      <button id="authSubmit" class="primary-button" type="submit">Bejelentkezés</button>
+    </form>
+    <p class="auth-note">Demó admin: admin@otthonpont.hu / Admin123!</p>
   </section>
 
   <aside id="cartDrawer" class="cart-drawer" hidden aria-label="Kosár">
