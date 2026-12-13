@@ -8,5 +8,5 @@
       "onAutoForward": "openBrowser"
     }
   },
-  "postCreateCommand": "node --version && npm test"
+  "postCreateCommand": "cd forraskod && node --version && npm test"
 }
